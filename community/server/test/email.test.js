@@ -22,6 +22,18 @@ test("confirmation email template produces plain-text and HTML versions", () => 
   assert.match(message.html, /Hi Dean,/);
 });
 
+test("confirmation email uses the working backend sign-in URL in text and HTML", () => {
+  const message = renderConfirmationEmail(
+    { firstName: "George", email: "george@example.com" },
+    testConfig
+  );
+  const signInUrl = "https://community-api.opendoordesign.org/community/sign-in/";
+  assert.ok(message.text.includes(signInUrl));
+  assert.ok(message.html.includes(`href="${signInUrl}"`));
+  assert.ok(!message.text.includes("https://opendoordesign.org/community/sign-in/"));
+  assert.ok(!message.html.includes("https://opendoordesign.org/community/sign-in/"));
+});
+
 test("confirmation email template escapes HTML in the name", () => {
   const message = renderConfirmationEmail(
     { firstName: "<script>alert(1)</script>", email: "a@example.com" },
