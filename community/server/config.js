@@ -50,9 +50,14 @@ function readConfig(env = process.env) {
       digestRecipient: env.ADMIN_DIGEST_RECIPIENT || null
     },
 
+    abuse: {
+      registrationEnabled: env.COMMUNITY_REGISTRATION_ENABLED !== "false" && (!isProduction || env.COMMUNITY_REGISTRATION_ENABLED === "true"),
+      emailEnabled: env.COMMUNITY_EMAIL_ENABLED !== "false",
+      signInEnabled: env.COMMUNITY_SIGN_IN_ENABLED !== "false"
+    },
     rateLimit: {
       windowMs: Number(env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
-      maxRequests: Number(env.RATE_LIMIT_MAX_REQUESTS) || 20
+      maxRequests: Number(env.RATE_LIMIT_MAX_REQUESTS) || 5
     }
   };
 

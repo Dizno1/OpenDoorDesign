@@ -1,0 +1,28 @@
+Open Door Design Community - Emergency containment
+November 26, 2026
+
+Deploy the backend first. Preserve the Railway persistent volume and database.
+In Railway set COMMUNITY_REGISTRATION_ENABLED=false explicitly. If email abuse
+continues, set COMMUNITY_EMAIL_ENABLED=false and COMMUNITY_SIGN_IN_ENABLED=false.
+These settings require a redeploy/restart. Existing sessions are not revoked.
+Production registration defaults closed. The public registration form is hidden.
+Do not reopen until verification and membership lifecycle improvements are tested.
+
+The Resend provider now reserves email attempts in SQLite before delivery:
+60 per rolling 24 hours across this backend, 2 per recipient per 15 minutes,
+5 per recipient per rolling 24 hours. Gmail aliases share recipient limits.
+Failed delivery attempts count. Other apps using Resend are not counted.
+The first deployment cannot count messages sent before this patch.
+The IP limiter uses Express request.ip without trusting arbitrary forwarded headers;
+behind Railway it may group users by proxy. Check logs before configuring proxy trust.
+The production server no longer serves the repository root as static content.
+
+Run npm ci and npm test in community/server on a supported Node environment.
+Test registration returns HTTP 503 without inserting or sending, sign-in for an
+existing member, admin review, digest, and public site notice. Check Resend logs
+for other sources of traffic. Do not send real bulk emails to test the quota.
+
+No member records were deleted or changed. No production deployment was performed.
+This is containment, not a complete registration verification redesign.
+Existing pending accounts and sessions require separate review. Do not assume
+Test User is fraudulent solely on the basis of the name.

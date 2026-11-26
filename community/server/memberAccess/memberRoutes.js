@@ -32,12 +32,16 @@ function createMemberRouter(config, registrationStore, emailProvider) {
       .send(renderSignInPage());
   });
 
-  router.post("/api/member/sign-in", async (request, response) => {
+  const signInLimiter = require("../lib/rateLimiter").createRateLimiter({windowMs: 15 * 60 * 1000, maxRequests: 20});
+  router.post("/api/member/sign-in", signInLimiter, async (request, response) => {
+    if (config.abuse?.signInEnabled === false || config.abuse?.emailEnabled === false) {
+      return response.status(503).type("html").send(renderSignInPage({message: "Email sign-in is temporarily unavailable. Please try again later."}));
+    }
     const email = String(request.body.email || "").trim();
     const emailNormalized = email.toLowerCase();
 
     const neutralMessage =
-      "If that email address is registered with the Open Door Design Community, a secure sign-in link has been sent.";
+      "If that email address is registered with the Open Door Design Community, a secure sign-in link may be sent. If you recently requested one, check your inbox or try again in 15 minutes.";
 
     if (!email || email.length > 254) {
       response
@@ -56,7 +60,7 @@ function createMemberRouter(config, registrationStore, emailProvider) {
     const member =
       memberStore.findMemberByNormalizedEmail(emailNormalized);
 
-    if (member) {
+    if (member && ["pending", "active"].includes(member.status)) {
       const rawToken = generateToken();
       const tokenHash = hashToken(rawToken);
 

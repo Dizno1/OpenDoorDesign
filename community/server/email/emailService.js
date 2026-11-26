@@ -6,12 +6,12 @@ const { renderConfirmationEmail } = require("./templates/confirmationEmail");
 const { renderMemberSignInEmail } = require("./templates/memberSignInEmail");
 const { renderBulletinReplyEmail } = require("./templates/bulletinReplyEmail");
 
-function getEmailProvider(config) {
+function getEmailProvider(config, db) {
   switch (config.email.provider) {
     case "console":
       return new ConsoleEmailProvider();
     case "resend":
-      return new ResendEmailProvider();
+      return require("./protectedProvider").protectProvider(new ResendEmailProvider(), db, config);
     default:
       throw new Error(`Unsupported email provider: ${config.email.provider}`);
   }

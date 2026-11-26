@@ -25,15 +25,18 @@ function createRateLimiter({ windowMs, maxRequests }) {
     const windowStart = now - windowMs;
 
     const recentHits = (hitsByKey.get(key) || []).filter((timestamp) => timestamp > windowStart);
-    recentHits.push(now);
-    hitsByKey.set(key, recentHits);
-
-    if (recentHits.length > maxRequests) {
+    if (recentHits.length >= maxRequests) {
       response.set("Retry-After", String(Math.ceil(windowMs / 1000)));
       response.status(429).type("text").send("Too many requests. Please try again later.");
       return;
     }
 
+    if (hitsByKey.size >= 10000 && !hitsByKey.has(key)) {
+      for (const [k, hits] of hitsByKey) if (hits[hits.length - 1] <= windowStart) hitsByKey.delete(k);
+      if (hitsByKey.size >= 10000) return response.status(429).type("text").send("Too many requests. Please try again later.");
+    }
+    recentHits.push(now);
+    hitsByKey.set(key, recentHits);
     next();
   }
 

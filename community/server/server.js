@@ -33,9 +33,21 @@ function buildApp(config, store = getRegistrationStore(config)) {
   // required because GitHub Pages continues to serve the HTML directly.
   // Leaving it enabled keeps local development simple.
   const siteRoot = path.join(__dirname, "..", "..");
-  app.use(express.static(siteRoot));
+  app.use((request, response, next) => {
+    if (/^\/community\/server(?:\/|$)/i.test(request.path)) return response.sendStatus(404);
+    next();
+  });
+  if (!config.isProduction) app.use(express.static(siteRoot));
+  else {
+    app.use("/community/assets", express.static(path.join(siteRoot, "community", "assets")));
+    app.use("/css", express.static(path.join(siteRoot, "css")));
+    for (const name of ["dino_home_wave.png", "ODD-FullLogo-StandingDino-DoorwayV2.png"]) {
+      app.get("/" + name, (req, res) => res.sendFile(path.join(siteRoot, name)));
+    }
+    app.get("/community/register.html", (req, res) => res.redirect(302, "https://opendoordesign.org/community/register.html"));
+  }
 
-  const emailProvider = getEmailProvider(config);
+  const emailProvider = getEmailProvider(config, store.db);
 app.use("/community", createMemberRouter(config, store, emailProvider));
   const registrationRateLimiter = createRateLimiter(config.rateLimit);
 
@@ -69,6 +81,12 @@ app.use("/community", createMemberRouter(config, store, emailProvider));
 
   app.post(
     "/community/api/register",
+    (request, response, next) => {
+      if (config.abuse?.registrationEnabled === false) {
+        return response.status(503).type("html").send(renderRegisterPageWithErrors([{field: "first-name", message: "Community registration is temporarily unavailable. Please contact Info@OpenDoorDesign.org for assistance."}], {}));
+      }
+      next();
+    },
     registrationRateLimiter,
     async (request, response) => {
       const correlationId = crypto.randomUUID();
