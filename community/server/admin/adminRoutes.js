@@ -11,7 +11,9 @@ const {
   getMembersForAdmin
 } = require("./adminQueries");
 
-const { initializeReview, getMember, listPage, detailPage, validToken } = require("./memberReview");
+const { initializeReview, getMember, listPage, detailPage, validToken, quarantinePage, page, reviewToken } = require("./memberReview");
+const {backupDatabase,deleteQuarantined}=require("./quarantine");
+const {escapeHtml}=require("./reviewHtml");
 const { sendDailyDigest } = require("./dailyDigest");
 const { renderAdminDashboard } = require("./adminView");
 const { createAdminAuthMiddleware } = require("./adminAuth");
@@ -89,19 +91,31 @@ function createAdminRouter(config, store, emailProvider) {
   router.post("/members/quarantine", async (req,res) => {
     if(req.body.confirm !== "yes" || !validToken(config.admin.password,"quarantine",req.body.token)) return res.status(403).type("text").send("Confirmation required.");
     try {
-      const path=require("path"), fs=require("fs"), crypto=require("crypto");
-      if (!config.databasePath) throw new Error("Persistent database path required.");
-      const dir=path.join(path.dirname(config.databasePath),"admin-backups");
-      fs.mkdirSync(dir,{recursive:true,mode:0o700});
-      const backup=path.join(dir,"before-quarantine-"+crypto.randomUUID()+".db");
-      await store.db.backup(backup);
-      fs.chmodSync(backup,0o600);
+      await backupDatabase(store.db,config.databasePath,'quarantine');
       const count=store.db.prepare("UPDATE community_members SET status='blocked', updated_at=? WHERE status='pending' AND lower(trim(first_name))='test' AND lower(trim(last_name))='user'").run(new Date().toISOString()).changes;
-      res.set("Cache-Control","no-store").type("html").send(require("./memberReview").page("Quarantine complete",`<p role="status">${count} registrations blocked. Database backup created.</p><p><a href="/community/admin/members">Return to member review</a></p>`));
+      res.set("Cache-Control","no-store").type("html").send(listPage(store.db,0,config.admin.password,`${count} registrations blocked. Database backup created.`));
     } catch(error) {
       console.error("[community-quarantine]",error);
       res.status(500).type("text").send("Quarantine could not be completed. Contact the administrator.");
     }
+  });
+  router.get('/quarantine',(req,res)=>res.set('Cache-Control','no-store').type('html').send(quarantinePage(store.db,config.admin.password)));
+  const selection=body=>[...new Set([body.ids].flat().filter(x=>typeof x==='string'))];
+  router.post('/quarantine/confirm',(req,res)=>{
+    if(!validToken(config.admin.password,'delete-quarantine',req.body.token)) return res.sendStatus(403);
+    const ids=selection(req.body);
+    if(!ids.length) return res.status(400).type('html').send(quarantinePage(store.db,config.admin.password,'Select at least one account.'));
+    res.set('Cache-Control','no-store').type('html').send(page('Confirm permanent deletion',`<p>${ids.length} selected accounts will be permanently deleted from the live database.</p><form method="post" action="/community/admin/quarantine/delete"><input type="hidden" name="token" value="${reviewToken(config.admin.password,'delete-quarantine')}">${ids.map(id=>`<input type="hidden" name="ids" value="${escapeHtml(id)}">`).join('')}<label><input type="checkbox" name="confirm" value="yes" required> Confirm permanent deletion of ${ids.length} accounts</label><p><button>Back up and delete ${ids.length} accounts</button></p></form><a href="/community/admin/quarantine">Cancel</a>`));
+  });
+  router.post('/quarantine/delete',async(req,res)=>{
+    if(req.body.confirm!=='yes'||!validToken(config.admin.password,'delete-quarantine',req.body.token)) return res.sendStatus(403);
+    try{
+      const ids=req.body.mode==='all'?store.db.prepare("SELECT id FROM community_members WHERE status='blocked' AND lower(trim(first_name))='test' AND lower(trim(last_name))='user'").all().map(r=>r.id):selection(req.body);
+      if(!ids.length||(req.body.mode==='all'&&String(ids.length)!==req.body.count)) throw Error('Selection changed');
+      await backupDatabase(store.db,config.databasePath,'deletion');
+      const count=deleteQuarantined(store.db,ids);
+      res.set('Cache-Control','no-store').type('html').send(quarantinePage(store.db,config.admin.password,`${count} accounts permanently deleted from the live database. Database backup created.`));
+    }catch(error){console.error('[community-delete]',error);res.status(409).type('html').send(quarantinePage(store.db,config.admin.password,'Deletion not completed. No accounts deleted. Check server logs.'));}
   });
   router.get("/members/:id", (req,res) => {
     const member=getMember(store.db,req.params.id);
@@ -113,7 +127,7 @@ function createAdminRouter(config, store, emailProvider) {
     if(!member)return res.status(404).type("text").send("Member not found.");
     if(!validToken(config.admin.password,req.params.id,req.body.token))return res.status(403).type("text").send("Invalid review request.");
     store.db.prepare("INSERT OR IGNORE INTO community_admin_reviews (community_member_id,reviewed_at) VALUES (?,?)").run(member.id,new Date().toISOString());
-    res.redirect(303,"/community/admin/members/"+encodeURIComponent(member.id));
+    res.set("Cache-Control","no-store").type("html").send(detailPage(getMember(store.db,member.id),config.admin.password,"Member marked as reviewed."));
   });
   // Invoke once daily from an authenticated external scheduler at 08:00 Eastern.
   // Never run automatically on every application instance or registration.
