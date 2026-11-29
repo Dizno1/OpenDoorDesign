@@ -69,3 +69,6 @@ textarea[aria-invalid="true"] {
   height: 1px;
   overflow: hidden;
 }
+
+/* Author styles must not override the hidden state. */
+[hidden] { display: none !important; }

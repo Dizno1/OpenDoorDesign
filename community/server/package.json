@@ -6,8 +6,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/abuseProtection.test.js test/adminReviewDigest.test.js test/directoryRegistration.test.js test/config.test.js test/email.test.js test/rateLimiter.test.js test/renderRegisterPage.test.js test/memberAccessStore.test.js test/notificationService.test.js test/server.test.js test/storage.test.js test/validate.test.js test/turnstile.test.js test/verificationStatus.test.js",
-    "test:offline": "node --test test/config.test.js test/email.test.js test/rateLimiter.test.js test/renderRegisterPage.test.js test/validate.test.js test/turnstile.test.js test/verificationStatus.test.js"
+    "test": "node --test test/abuseProtection.test.js test/adminReviewDigest.test.js test/directoryRegistration.test.js test/config.test.js test/email.test.js test/rateLimiter.test.js test/renderRegisterPage.test.js test/memberAccessStore.test.js test/notificationService.test.js test/server.test.js test/storage.test.js test/validate.test.js test/turnstile.test.js test/verificationStatus.test.js test/verificationPreview.test.js",
+    "test:offline": "node --test test/config.test.js test/email.test.js test/rateLimiter.test.js test/renderRegisterPage.test.js test/validate.test.js test/turnstile.test.js test/verificationStatus.test.js test/verificationPreview.test.js"
   },
   "dependencies": {
     "better-sqlite3": "^12.9.0",

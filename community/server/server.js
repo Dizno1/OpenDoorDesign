@@ -41,15 +41,9 @@ function buildApp(config, store = getRegistrationStore(config)) {
   const registrationReady = () => config.abuse?.registrationEnabled !== false && (!config.isProduction || (config.turnstile?.siteKey && config.turnstile?.secretKey));
   const pausedPage = '<!doctype html><html lang="en"><meta charset="utf-8"><title>Registration paused</title><main><h1>Community registration temporarily unavailable</h1><p>Contact <a href="mailto:Info@OpenDoorDesign.org">Info@OpenDoorDesign.org</a> for assistance.</p><p><a href="https://opendoordesign.org/community/">Return to Community</a></p></main></html>';
   app.get('/community/register.html', (req,res) => { res.set('Cache-Control','no-store'); if (!registrationReady()) return res.status(503).type('html').send(pausedPage); res.type('html').send(renderRegistration(config.turnstile)); });
-  app.get('/community/verification-preview', (req,res) => {
-    res.set('Cache-Control','no-store');
-    if (!config.turnstile?.siteKey || !config.turnstile?.secretKey) return res.status(503).type('html').send(pausedPage);
-    res.type('html').send(renderRegistration(config.turnstile).replace('action="/community/api/register"','action="/community/verification-preview"').replace('Join the Open Door Design Community</h1>','Registration accessibility preview</h1><p>This preview does not create an account or send email. Use fictional information.</p>'));
-  });
-  app.post('/community/verification-preview', createRateLimiter(config.rateLimit), async (req,res) => {
-    const verified = await require('./lib/turnstile').verifyTurnstile(req.body['cf-turnstile-response'],config.turnstile);
-    res.set('Cache-Control','no-store').status(verified ? 200 : 400).type('html').send(`<!doctype html><html lang="en"><title>Verification preview result</title><main><h1>${verified ? 'Security verification successful' : 'Security verification unsuccessful'}</h1><p>No account was created and no email was sent.</p><a href="/community/verification-preview">Return to preview</a></main></html>`);
-  });
+  const preview = require('./lib/verificationPreview').createVerificationPreview(config, pausedPage);
+  app.get('/community/verification-preview', preview.get);
+  app.post('/community/verification-preview', createRateLimiter(config.rateLimit), preview.post);
   if (!config.isProduction) app.use(express.static(siteRoot));
   else {
     app.use("/community/assets", express.static(path.join(siteRoot, "community", "assets")));
