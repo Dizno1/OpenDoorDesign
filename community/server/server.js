@@ -48,7 +48,7 @@ function buildApp(config, store = getRegistrationStore(config)) {
   });
   app.post('/community/verification-preview', createRateLimiter(config.rateLimit), async (req,res) => {
     const verified = await require('./lib/turnstile').verifyTurnstile(req.body['cf-turnstile-response'],config.turnstile);
-    res.type('html').send(`<!doctype html><html lang="en"><title>Verification preview result</title><main><h1>${verified ? 'Security verification successful' : 'Security verification unsuccessful'}</h1><p>No account was created and no email was sent.</p><a href="/community/verification-preview">Return to preview</a></main></html>`);
+    res.set('Cache-Control','no-store').status(verified ? 200 : 400).type('html').send(`<!doctype html><html lang="en"><title>Verification preview result</title><main><h1>${verified ? 'Security verification successful' : 'Security verification unsuccessful'}</h1><p>No account was created and no email was sent.</p><a href="/community/verification-preview">Return to preview</a></main></html>`);
   });
   if (!config.isProduction) app.use(express.static(siteRoot));
   else {
