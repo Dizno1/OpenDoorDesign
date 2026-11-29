@@ -113,7 +113,7 @@ function createAdminRouter(config, store, emailProvider) {
       const ids=req.body.mode==='all'?store.db.prepare("SELECT id FROM community_members WHERE status='blocked'").all().map(r=>r.id):selection(req.body);
       if(!ids.length||(req.body.mode==='all'&&String(ids.length)!==req.body.count)) throw Error('Selection changed');
       await backupDatabase(store.db,config.databasePath,'deletion');
-      const count=deleteQuarantined(store.db,ids);
+      const count=deleteQuarantined(store.db,ids,req.body.contentMode==='remove'?'remove':'preserve');
       res.set('Cache-Control','no-store').type('html').send(quarantinePage(store.db,config.admin.password,`${count} accounts permanently deleted from the live database. Database backup created.`));
     }catch(error){console.error('[community-delete]',error);res.status(409).type('html').send(quarantinePage(store.db,config.admin.password,'Deletion not completed. No accounts deleted. Check server logs.'));}
   });
@@ -126,20 +126,25 @@ function createAdminRouter(config, store, emailProvider) {
     const members=ids.map(id=>getMember(db,id));
     if(members.some(m=>!m||['deleted','blocked'].includes(m.status))) return render('Selection changed. Select members again.',409);
     if(op==='view') return ids.length===1?res.redirect(303,'/community/admin/members/'+encodeURIComponent(ids[0])):render('Select exactly one member to view details.',400);
-    if(!['review','quarantine','delete'].includes(op)) return res.sendStatus(400);
-    if(op!=='review'&&req.body.confirm!=='yes') return res.type('html').send(page('Confirm member action',`<p>${op==='delete'?'Permanently delete':'Move to quarantine'} ${ids.length} selected members:</p><ul>${members.map(m=>`<li>${escapeHtml(m.first_name+' '+m.last_name+' ('+m.email+')')}</li>`).join('')}</ul><form method="post" action="/community/admin/members/manage"><input type="hidden" name="token" value="${reviewToken(secret,'manage-members')}">${ids.map(id=>`<input type="hidden" name="ids" value="${escapeHtml(id)}">`).join('')}<label><input type="checkbox" name="confirm" value="yes" required> Confirm ${op} of ${ids.length} members</label><p><button name="operation" value="${op}">Back up and ${op} ${ids.length} members</button></p></form><form action="/community/admin/members"><button>Cancel</button></form>`));
+    if(!['review','quarantine','delete','approve','suspend'].includes(op)) return res.sendStatus(400);
+    if(['quarantine','delete','suspend'].includes(op)&&req.body.confirm!=='yes') return res.type('html').send(page('Confirm member action',`<p>${op==='delete'?'Permanently delete':op==='suspend'?'Suspend':'Move to quarantine'} ${ids.length} selected members:</p><ul>${members.map(m=>`<li>${escapeHtml(m.first_name+' '+m.last_name+' ('+m.email+')')}${op==='delete'?` — ${db.prepare('SELECT COUNT(*) n FROM community_bulletin_posts WHERE community_member_id=?').get(m.id).n} posts, ${db.prepare('SELECT COUNT(*) n FROM community_bulletin_replies WHERE community_member_id=?').get(m.id).n} replies`:''}</li>`).join('')}</ul><form method="post" action="/community/admin/members/manage"><input type="hidden" name="token" value="${reviewToken(secret,'manage-members')}">${ids.map(id=>`<input type="hidden" name="ids" value="${escapeHtml(id)}">`).join('')}${op==='delete'?`<fieldset><legend>Conversation content</legend><label><input type="radio" name="contentMode" value="preserve" checked> Preserve posts and replies anonymously</label><br><label><input type="radio" name="contentMode" value="remove"> Remove authored text, preserve other members' replies</label></fieldset>`:''}<label><input type="checkbox" name="confirm" value="yes" required> Confirm ${op} of ${ids.length} members</label><p><button name="operation" value="${op}">Back up and ${op} ${ids.length} members</button></p></form><form action="/community/admin/members"><button>Cancel</button></form>`));
     try{
       if(op!=='review') await backupDatabase(db,config.databasePath,op);
       db.transaction(()=>{
         for(const id of ids){
           const m=getMember(db,id); if(!m||['deleted','blocked'].includes(m.status)) throw Error('Selection changed');
           if(op==='review') db.prepare('INSERT OR IGNORE INTO community_admin_reviews (community_member_id,reviewed_at) VALUES (?,?)').run(id,new Date().toISOString());
-          else db.prepare("UPDATE community_members SET status='blocked',updated_at=? WHERE id=?").run(new Date().toISOString(),id);
+          else {
+            const status=op==='approve'?'active':op==='suspend'?'unsubscribed':'blocked';
+            db.prepare("UPDATE community_members SET status=?,updated_at=? WHERE id=?").run(status,new Date().toISOString(),id);
+            if(op==='approve') db.prepare('INSERT OR IGNORE INTO community_admin_reviews (community_member_id,reviewed_at) VALUES (?,?)').run(id,new Date().toISOString());
+            else {db.prepare('DELETE FROM member_sessions WHERE community_member_id=?').run(id);db.prepare('DELETE FROM member_sign_in_tokens WHERE community_member_id=?').run(id);}
+          }
         }
-        if(op==='delete') deleteQuarantined(db,ids);
+        if(op==='delete') deleteQuarantined(db,ids,req.body.contentMode==='remove'?'remove':'preserve');
       })();
-      return render(`${ids.length} members ${op==='review'?'marked reviewed':op==='delete'?'permanently deleted':'moved to quarantine'}.${op==='review'?'':' Database backup created.'}`);
-    }catch(error){console.error('[member-management]',error);return render('Action not completed. No member changes committed. Accounts with conversation content cannot be permanently deleted.',409);}
+      return render(`${ids.length} members ${op==='review'?'marked reviewed':op==='delete'?'permanently deleted':op==='approve'?'approved':op==='suspend'?'suspended':'moved to quarantine'}.${op==='review'?'':' Database backup created.'}`);
+    }catch(error){console.error('[member-management]',error);return render('Action not completed. No member changes committed. Check server logs for the cause.',409);}
   });
   router.get("/members/:id", (req,res) => {
     const member=getMember(store.db,req.params.id);

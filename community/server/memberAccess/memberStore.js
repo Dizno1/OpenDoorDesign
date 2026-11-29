@@ -42,7 +42,7 @@ class MemberAccessStore {
         .prepare(
           `SELECT id, community_member_id, expires_at, used_at
            FROM member_sign_in_tokens
-           WHERE token_hash = ?`
+           WHERE token_hash = ? AND community_member_id IN (SELECT id FROM community_members WHERE status IN ('pending','active'))`
         )
         .get(tokenHash);
 
@@ -110,7 +110,8 @@ class MemberAccessStore {
            ON m.id = s.community_member_id
          WHERE s.session_token_hash = ?
            AND s.revoked_at IS NULL
-           AND s.expires_at > ?`
+           AND s.expires_at > ?
+           AND m.status IN ('pending','active')`
       )
       .get(sessionTokenHash, now);
 
@@ -312,7 +313,7 @@ class MemberAccessStore {
          JOIN community_members m ON m.id = d.community_member_id
          WHERE d.is_published = 1
            AND m.deleted_at IS NULL
-           AND m.status NOT IN ('deleted', 'blocked')
+           AND m.status IN ('pending','active')
            AND (? = '' OR m.first_name LIKE ? COLLATE NOCASE
                 OR m.last_name LIKE ? COLLATE NOCASE
                 OR COALESCE(d.headline, '') LIKE ? COLLATE NOCASE
@@ -330,7 +331,7 @@ class MemberAccessStore {
        FROM community_directory_profiles d
        JOIN community_members m ON m.id = d.community_member_id
        WHERE d.community_member_id = ? AND d.is_published = 1
-         AND m.deleted_at IS NULL AND m.status NOT IN ('deleted', 'blocked')`
+         AND m.deleted_at IS NULL AND m.status IN ('pending','active')`
     ).get(communityMemberId) || null;
   }
 
