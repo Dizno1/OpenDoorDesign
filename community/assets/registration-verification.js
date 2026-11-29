@@ -2,7 +2,7 @@
   'use strict';
   const status = document.getElementById('verification-status');
   if (!status) return;
-  let state = 'pending';
+  let state = 'starting';
   let submitted = false;
   let timer;
   const messages = {
@@ -16,6 +16,7 @@
     if (submitted) return;
     clearTimeout(timer);
     if (state !== next) { state = next; status.textContent = messages[next]; }
+    retry.hidden = next !== 'failed' && next !== 'expired';
     if (next === 'pending') timer = setTimeout(() => { if (state === 'pending') update('failed'); }, 30000);
   }
   window.oddVerificationSuccess = () => update('success');
@@ -28,6 +29,7 @@
   const retry = document.getElementById('verification-retry');
   retry.addEventListener('click', () => {
     if (!window.turnstile || !widget) { update('failed'); return; }
+    status.focus();
     update('pending');
     try { window.turnstile.reset(widget); } catch { update('failed'); return; }
   });
@@ -43,5 +45,5 @@
     clearTimeout(timer);
     status.textContent = 'Submitting registration and checking security verification.';
   });
-  timer = setTimeout(() => { if (state === 'pending') update('failed'); }, 30000);
+  update('pending');
 })();

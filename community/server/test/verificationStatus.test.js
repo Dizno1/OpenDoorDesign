@@ -11,18 +11,19 @@ test('persistent status and callbacks are rendered before Cloudflare loads', () 
  for (const name of ['callback','before-interactive-callback','after-interactive-callback','expired-callback','error-callback','timeout-callback']) assert.match(html,new RegExp('data-'+name+'="oddVerification'));
 });
 test('status follows interactive, automatic, failure and retry callbacks without focus changes', () => {
- const status = {textContent:'Security verification in progress.'};
+ const status = {textContent:'Security verification in progress.',focus(){}};
+ const retryControl = {hidden:true,addEventListener(event,fn){retry=fn;}};
  let retry, submit, resets=0;
  const window={turnstile:{reset(){resets++;}}};
- const document={getElementById:id=>id==='verification-status'?status:{addEventListener:(event,fn)=>{if(event==='click') retry=fn; else submit=fn;}} ,querySelector:()=>({})};
+ const document={getElementById:id=>id==='verification-status'?status:id==='verification-retry'?retryControl:{addEventListener:(event,fn)=>{if(event==='click') retry=fn; else submit=fn;}} ,querySelector:()=>({})};
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../assets/registration-verification.js'),'utf8'),{window,document,setTimeout:()=>1,clearTimeout:()=>{}});
  window.oddVerificationAttention(); assert.match(status.textContent,/attention/);
- window.oddVerificationSuccess(); assert.match(status.textContent,/successful/);
+ window.oddVerificationSuccess(); assert.match(status.textContent,/successful/); assert.equal(retryControl.hidden,true);
  window.oddVerificationLeave(); assert.match(status.textContent,/successful/);
- window.oddVerificationExpired(); assert.match(status.textContent,/expired/);
+ window.oddVerificationExpired(); assert.match(status.textContent,/expired/); assert.equal(retryControl.hidden,false);
  window.oddVerificationError(); assert.match(status.textContent,/failed/);
  retry(); assert.equal(resets,1); assert.match(status.textContent,/progress/);
- window.oddVerificationSuccess(); assert.match(status.textContent,/successful/);
+ window.oddVerificationSuccess(); assert.match(status.textContent,/successful/); assert.equal(retryControl.hidden,true);
  const event={defaultPrevented:false,preventDefault(){this.defaultPrevented=true;}};
  window.oddVerificationExpired(); submit(event); assert.equal(event.defaultPrevented,true); assert.match(status.textContent,/before submitting/);
  window.oddVerificationSuccess(); submit({defaultPrevented:false}); assert.match(status.textContent,/Submitting registration/);
