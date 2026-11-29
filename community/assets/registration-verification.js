@@ -17,6 +17,7 @@
     clearTimeout(timer);
     if (state !== next) { state = next; status.textContent = messages[next]; }
     retry.hidden = next !== 'failed' && next !== 'expired';
+    if (retry.style) retry.style.display = retry.hidden ? 'none' : '';
     if (next === 'pending') timer = setTimeout(() => { if (state === 'pending') update('failed'); }, 30000);
   }
   window.oddVerificationSuccess = () => update('success');

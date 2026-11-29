@@ -16,7 +16,7 @@ function createVerificationPreview(config, pausedPage, verify = require("./turns
     if (!valid) return res.status(400).type('html').send(renderPreview(errors, value));
     const verified = await verify(req.body['cf-turnstile-response'],config.turnstile);
     if (!verified) return res.status(400).type('html').send(renderPreview([], value, 'Security verification was unsuccessful. Please try again.'));
-    res.status(200).type('html').send(`<!doctype html><html lang="en"><title>Verification preview result</title><main><h1>Form validation and security verification successful</h1><p>No account was created and no email was sent.</p><a href="/community/verification-preview">Return to preview</a></main></html>`);
+    res.status(200).type('html').send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Form validation and security verification successful - Open Door Design</title><script src="/community/assets/verification-result.js?v=6" defer></script></head><body><main><h1 id="verification-result-heading" tabindex="-1" autofocus>Form validation and security verification successful</h1><p>No account was created and no email was sent.</p><a href="/community/verification-preview">Return to preview</a></main></body></html>`);
   }
   return {get,post};
 }
