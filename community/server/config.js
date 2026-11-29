@@ -50,6 +50,7 @@ function readConfig(env = process.env) {
       digestRecipient: env.ADMIN_DIGEST_RECIPIENT || null
     },
 
+    turnstile: { siteKey: env.TURNSTILE_SITE_KEY || "", secretKey: env.TURNSTILE_SECRET_KEY || "", hostname: env.TURNSTILE_HOSTNAME || "community-api.opendoordesign.org" },
     abuse: {
       subjectFilterEnabled: env.COMMUNITY_SUBJECT_FILTER_ENABLED !== "false",
       registrationEnabled: env.COMMUNITY_REGISTRATION_ENABLED !== "false" && (!isProduction || env.COMMUNITY_REGISTRATION_ENABLED === "true"),

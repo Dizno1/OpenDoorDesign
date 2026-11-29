@@ -23,4 +23,16 @@ function renderRegisterPageWithErrors(errors,submitted){
  if(submitted.directoryParticipation==="no")html=html.replace('id="directory-participation-no" name="directory_participation" type="radio" value="no"','id="directory-participation-no" name="directory_participation" type="radio" value="no" checked');
  return html;
 }
-module.exports={renderRegisterPageWithErrors};
+function renderRegistration(settings, errors = [], submitted = {}, verificationError = "") {
+ let html = renderRegisterPageWithErrors(errors, submitted);
+ if (!errors.length && !verificationError) html = html.replace("There is a problem - Join the Community", "Join the Community");
+ html = html.replace(/href="(\.\.\/[^"#]+|index\.html)"/g, (m, href) => `href="https://opendoordesign.org/${href === "index.html" ? "community/index.html" : href.slice(3)}"`);
+ html = html.replace('action="https://community-api.opendoordesign.org/community/api/register"','action="/community/api/register"');
+ if (submitted.privacyConsent) html = html.replace('id="privacy-agreement"','id="privacy-agreement" checked');
+ if (settings?.siteKey) {
+  html = html.replace('</head>', '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" defer></script></head>');
+  html = html.replace('<!-- REGISTRATION_VERIFICATION -->', `<section aria-labelledby="verification-heading"><h2 id="verification-heading" tabindex="-1"${verificationError ? ' autofocus' : ''}>Security verification</h2>${verificationError ? `<p>${escapeHtml(verificationError)}</p>` : ''}<p>Complete the security verification below if prompted. If verification is unavailable or you cannot complete it, contact <a href="mailto:Info@OpenDoorDesign.org">Info@OpenDoorDesign.org</a> for assistance.</p><div class="cf-turnstile" data-sitekey="${escapeHtml(settings.siteKey)}" data-action="community_registration" data-appearance="always"></div><noscript><p>JavaScript is required for security verification. Contact us for an alternative registration method.</p></noscript></section>`);
+ }
+ return html;
+}
+module.exports={renderRegisterPageWithErrors,renderRegistration};

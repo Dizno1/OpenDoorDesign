@@ -60,7 +60,7 @@ function createMemberRouter(config, registrationStore, emailProvider) {
     const member =
       memberStore.findMemberByNormalizedEmail(emailNormalized);
 
-    if (member && ["pending", "active"].includes(member.status)) {
+    if (member && (member.status === "active" || (member.status === "pending" && member.source !== "verified_community_registration"))) {
       const rawToken = generateToken();
       const tokenHash = hashToken(rawToken);
 

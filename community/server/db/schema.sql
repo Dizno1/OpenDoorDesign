@@ -132,3 +132,5 @@ CREATE TABLE IF NOT EXISTS community_notifications (
 );
 CREATE INDEX IF NOT EXISTS idx_community_notifications_member
   ON community_notifications (community_member_id, read_at, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS pending_registration_verifications (token_hash TEXT PRIMARY KEY, email_normalized TEXT NOT NULL UNIQUE, payload TEXT NOT NULL, expires_at INTEGER NOT NULL);

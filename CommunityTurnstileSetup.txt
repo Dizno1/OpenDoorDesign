@@ -1,0 +1,12 @@
+Community registration security update
+
+1. Deploy this repository with COMMUNITY_REGISTRATION_ENABLED=false.
+2. Open https://dash.cloudflare.com/ and choose Turnstile. Create a Managed widget with hostname community-api.opendoordesign.org.
+3. In Railway service Variables add TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY using the corresponding Cloudflare values. Do not commit the secret. Deploy the changes.
+4. With registration still disabled, open https://community-api.opendoordesign.org/community/verification-preview and check keyboard and screen reader navigation, widget completion, error recovery and the result. This preview creates no account and sends no email.
+5. Before public reopening, validate email delivery, expiration, single-use confirmation, database insertion and administrative approval in a staging environment. Keep registration disabled until these checks pass.
+6. Once validated, set COMMUNITY_REGISTRATION_ENABLED=true and deploy. The public registration link now leads to the backend-controlled form.
+
+The Managed widget may complete automatically or request interaction. The alternative is contacting Info@OpenDoorDesign.org for assistance. No independent screen reader validation has been performed here. Existing active accounts are unchanged; legacy pending accounts retain existing access. New verified accounts require approval. The pending verification payload expires after 30 minutes and expired rows are purged on subsequent registration submissions. Existing rate limits remain in place. The Railway proxy is assumed to be one trusted hop; verify this in staging.
+
+Validation: 25 offline tests passed, including mocked Turnstile validation and reserved name variations. JavaScript syntax checked. SQLite integration and live provider behavior were not tested because better-sqlite3 is not installed in this environment.

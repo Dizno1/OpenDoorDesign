@@ -53,103 +53,13 @@
   <main id="main" tabindex="-1">
     <section class="section">
       <h1>Join the Open Door Design Community</h1>
-      <p>New registrations are temporarily paused while we improve Community security. Please contact <a href="mailto:Info@OpenDoorDesign.org">Info@OpenDoorDesign.org</a> for assistance.</p>
+      <p>Registration availability is shown on the secure registration page. Please contact <a href="mailto:Info@OpenDoorDesign.org">Info@OpenDoorDesign.org</a> for assistance.</p>
       <p class="lede">Whether you are here to learn, contribute, test, collaborate, or follow our work, you are welcome.</p>
 
     </section>
 
-    <form hidden id="community-registration" action="https://community-api.opendoordesign.org/community/api/register" method="post" novalidate>
-      <h2>Contact information</h2>
+    <p><a href="https://community-api.opendoordesign.org/community/register.html">Open secure Community registration</a></p>
 
-      <div class="field">
-        <label for="first-name">First name <span class="required-text">required</span></label>
-        <p id="first-name-error" class="field-error" hidden></p>
-        <input id="first-name" name="first_name" type="text" autocomplete="given-name" maxlength="100" required aria-describedby="first-name-error">
-      </div>
-
-      <div class="field">
-        <label for="last-name">Last name <span class="required-text">required</span></label>
-        <p id="last-name-error" class="field-error" hidden></p>
-        <input id="last-name" name="last_name" type="text" autocomplete="family-name" maxlength="100" required aria-describedby="last-name-error">
-      </div>
-
-      <div class="field">
-        <label for="email">Email address <span class="required-text">required</span></label>
-        <p id="email-hint">Use an address where you would like to receive community messages.</p>
-        <p id="email-error" class="field-error" hidden></p>
-        <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required aria-describedby="email-hint email-error">
-      </div>
-
-      <fieldset>
-        <legend>What interests you most?</legend>
-        <p>Select all that apply. This question is optional.</p>
-        <label><input type="checkbox" name="interests" value="Accessibility education"> Accessibility education</label>
-        <label><input type="checkbox" name="interests" value="Accessibility engineering"> Accessibility engineering</label>
-        <label><input type="checkbox" name="interests" value="Screen reader testing"> Screen reader testing</label>
-        <label><input type="checkbox" name="interests" value="Document accessibility"> Document accessibility</label>
-        <label><input type="checkbox" name="interests" value="Web and mobile accessibility"> Web and mobile accessibility</label>
-        <label><input type="checkbox" name="interests" value="Media accessibility"> Media accessibility</label>
-        <label><input type="checkbox" name="interests" value="Artificial intelligence"> Artificial intelligence</label>
-        <label><input type="checkbox" name="interests" value="Research and collaboration"> Research and collaboration</label>
-      </fieldset>
-
-      <fieldset>
-        <legend>Accessibility perspectives</legend>
-        <p>Select any perspectives you would like to share. This question is optional and is never used to diagnose, rank, or exclude community members.</p>
-        <label><input type="checkbox" name="accessibility_perspectives" value="Screen reader user"> Screen reader user</label>
-        <label><input type="checkbox" name="accessibility_perspectives" value="Keyboard-first user"> Keyboard-first user</label>
-        <label><input type="checkbox" name="accessibility_perspectives" value="Low vision or magnification user"> Low vision or magnification user</label>
-        <label><input type="checkbox" name="accessibility_perspectives" value="Voice input user"> Voice input user</label>
-        <label><input type="checkbox" name="accessibility_perspectives" value="Deaf or hard of hearing"> Deaf or hard of hearing</label>
-        <label><input type="checkbox" name="accessibility_perspectives" value="Cognitive accessibility"> Cognitive accessibility</label>
-        <label><input type="checkbox" name="accessibility_perspectives" value="Accessibility professional"> Accessibility professional</label>
-        <label><input type="checkbox" name="accessibility_perspectives" value="Developer or designer learning accessibility"> Developer or designer learning accessibility</label>
-        <label><input type="checkbox" name="accessibility_perspectives" value="Prefer not to say"> Prefer not to say</label>
-      </fieldset>
-
-      <fieldset>
-        <legend>How would you like to participate?</legend>
-        <p>Select all that apply. This question is optional.</p>
-        <label><input type="checkbox" name="participation_preferences" value="Learn through the Academy"> Learn through the Academy</label>
-        <label><input type="checkbox" name="participation_preferences" value="Test Innovation Lab projects"> Test Innovation Lab projects</label>
-        <label><input type="checkbox" name="participation_preferences" value="Share accessibility feedback"> Share accessibility feedback</label>
-        <label><input type="checkbox" name="participation_preferences" value="Join research studies"> Join research studies</label>
-        <label><input type="checkbox" name="participation_preferences" value="Volunteer"> Volunteer</label>
-        <label><input type="checkbox" name="participation_preferences" value="Explore partnerships"> Explore partnerships</label>
-        <label><input type="checkbox" name="participation_preferences" value="Receive project updates"> Receive project updates</label>
-      </fieldset>
-
-      <fieldset>
-        <legend>Would you like to be listed in the Open Door Directory? <span class="required-text">required</span></legend>
-        <p id="directory-participation-hint">Directory participation is optional and does not affect your Community membership. If you choose yes, you will be able to choose what information is included before your Directory listing is published. You can change your choice later.</p>
-        <p id="directory-participation-error" class="field-error" hidden></p>
-        <label><input id="directory-participation-yes" name="directory_participation" type="radio" value="yes" required aria-describedby="directory-participation-hint directory-participation-error"> Yes, I would like to be included in the Open Door Directory.</label>
-        <label><input id="directory-participation-no" name="directory_participation" type="radio" value="no" required aria-describedby="directory-participation-hint directory-participation-error"> No, do not include me in the Open Door Directory.</label>
-        <input type="hidden" name="directory_participation_version" value="2026-09-07">
-      </fieldset>
-
-      <div class="field">
-        <label for="about-you">Tell us a little about yourself</label>
-        <p id="about-you-hint">Optional. Do not include medical, financial, password, government identification, or other sensitive information. Maximum 2,000 characters.</p>
-        <textarea id="about-you" name="about_you" rows="6" maxlength="2000" aria-describedby="about-you-hint"></textarea>
-      </div>
-
-      <fieldset>
-        <legend>Privacy confirmation</legend>
-        <p>Read the <a href="privacy.html">Community Privacy Notice</a> before submitting.</p>
-        <p id="privacy-error" class="field-error" hidden></p>
-        <label><input id="privacy-agreement" name="privacy_consent" type="checkbox" value="agreed" required aria-describedby="privacy-error"> I have read the Community Privacy Notice and agree to the use of my information as described. <span class="required-text">required</span></label>
-        <input type="hidden" name="privacy_notice_version" value="2026-07-30">
-      </fieldset>
-
-      <p class="hp-field" aria-hidden="true">
-        <label for="middle-name">Leave this field blank</label>
-        <input id="middle-name" name="middle_name" type="text" tabindex="-1" autocomplete="off">
-      </p>
-      <input type="hidden" name="form_rendered_at" id="form-rendered-at" value="">
-
-      <button type="submit">Join the Community</button>
-    </form>
   </main>
 
   <footer id="footer" role="contentinfo" aria-labelledby="footer-name">
