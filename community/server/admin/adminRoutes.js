@@ -110,12 +110,36 @@ function createAdminRouter(config, store, emailProvider) {
   router.post('/quarantine/delete',async(req,res)=>{
     if(req.body.confirm!=='yes'||!validToken(config.admin.password,'delete-quarantine',req.body.token)) return res.sendStatus(403);
     try{
-      const ids=req.body.mode==='all'?store.db.prepare("SELECT id FROM community_members WHERE status='blocked' AND lower(trim(first_name))='test' AND lower(trim(last_name))='user'").all().map(r=>r.id):selection(req.body);
+      const ids=req.body.mode==='all'?store.db.prepare("SELECT id FROM community_members WHERE status='blocked'").all().map(r=>r.id):selection(req.body);
       if(!ids.length||(req.body.mode==='all'&&String(ids.length)!==req.body.count)) throw Error('Selection changed');
       await backupDatabase(store.db,config.databasePath,'deletion');
       const count=deleteQuarantined(store.db,ids);
       res.set('Cache-Control','no-store').type('html').send(quarantinePage(store.db,config.admin.password,`${count} accounts permanently deleted from the live database. Database backup created.`));
     }catch(error){console.error('[community-delete]',error);res.status(409).type('html').send(quarantinePage(store.db,config.admin.password,'Deletion not completed. No accounts deleted. Check server logs.'));}
+  });
+  router.get('/member-management.js',(req,res)=>res.type('application/javascript').sendFile(require('path').join(__dirname,'memberManagement.js')));
+  router.post('/members/manage',async(req,res)=>{
+    const secret=config.admin.password, db=store.db, ids=selection(req.body), op=req.body.operation;
+    const render=(message,status=200)=>res.status(status).set('Cache-Control','no-store').type('html').send(listPage(db,0,secret,message));
+    if(!validToken(secret,'manage-members',req.body.token)) return res.sendStatus(403);
+    if(!ids.length||ids.length>100) return render('Select between 1 and 100 members.',400);
+    const members=ids.map(id=>getMember(db,id));
+    if(members.some(m=>!m||['deleted','blocked'].includes(m.status))) return render('Selection changed. Select members again.',409);
+    if(op==='view') return ids.length===1?res.redirect(303,'/community/admin/members/'+encodeURIComponent(ids[0])):render('Select exactly one member to view details.',400);
+    if(!['review','quarantine','delete'].includes(op)) return res.sendStatus(400);
+    if(op!=='review'&&req.body.confirm!=='yes') return res.type('html').send(page('Confirm member action',`<p>${op==='delete'?'Permanently delete':'Move to quarantine'} ${ids.length} selected members:</p><ul>${members.map(m=>`<li>${escapeHtml(m.first_name+' '+m.last_name+' ('+m.email+')')}</li>`).join('')}</ul><form method="post" action="/community/admin/members/manage"><input type="hidden" name="token" value="${reviewToken(secret,'manage-members')}">${ids.map(id=>`<input type="hidden" name="ids" value="${escapeHtml(id)}">`).join('')}<label><input type="checkbox" name="confirm" value="yes" required> Confirm ${op} of ${ids.length} members</label><p><button name="operation" value="${op}">Back up and ${op} ${ids.length} members</button></p></form><form action="/community/admin/members"><button>Cancel</button></form>`));
+    try{
+      if(op!=='review') await backupDatabase(db,config.databasePath,op);
+      db.transaction(()=>{
+        for(const id of ids){
+          const m=getMember(db,id); if(!m||['deleted','blocked'].includes(m.status)) throw Error('Selection changed');
+          if(op==='review') db.prepare('INSERT OR IGNORE INTO community_admin_reviews (community_member_id,reviewed_at) VALUES (?,?)').run(id,new Date().toISOString());
+          else db.prepare("UPDATE community_members SET status='blocked',updated_at=? WHERE id=?").run(new Date().toISOString(),id);
+        }
+        if(op==='delete') deleteQuarantined(db,ids);
+      })();
+      return render(`${ids.length} members ${op==='review'?'marked reviewed':op==='delete'?'permanently deleted':'moved to quarantine'}.${op==='review'?'':' Database backup created.'}`);
+    }catch(error){console.error('[member-management]',error);return render('Action not completed. No member changes committed. Accounts with conversation content cannot be permanently deleted.',409);}
   });
   router.get("/members/:id", (req,res) => {
     const member=getMember(store.db,req.params.id);

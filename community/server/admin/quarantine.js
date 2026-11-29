@@ -9,7 +9,7 @@ async function backupDatabase(db,databasePath,operation){
 }
 function deleteQuarantined(db,ids){
  return db.transaction(()=>{
-  const eligible=db.prepare("SELECT id FROM community_members WHERE status='blocked' AND lower(trim(first_name))='test' AND lower(trim(last_name))='user'").all().map(r=>r.id);
+  const eligible=db.prepare("SELECT id FROM community_members WHERE status='blocked'").all().map(r=>r.id);
   const chosen=ids===null?eligible:eligible.filter(id=>ids.includes(id));
   if(ids!==null && chosen.length!==new Set(ids).size) throw Error('Selection changed');
   for(const id of chosen){
