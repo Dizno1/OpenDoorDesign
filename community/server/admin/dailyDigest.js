@@ -16,7 +16,7 @@ function unsentMembers(db, limit = 20) {
     FROM community_members cm
     LEFT JOIN community_admin_reviews r ON r.community_member_id = cm.id
     LEFT JOIN community_admin_digest_deliveries d ON d.community_member_id = cm.id
-    WHERE cm.status <> 'deleted'
+    WHERE cm.status NOT IN ('deleted', 'blocked')
       AND r.reviewed_at IS NULL
       AND d.community_member_id IS NULL
     ORDER BY cm.created_at ASC, cm.id ASC

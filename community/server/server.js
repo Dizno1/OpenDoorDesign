@@ -83,6 +83,7 @@ app.use("/community", createMemberRouter(config, store, emailProvider));
     "/community/api/register",
     (request, response, next) => {
       if (config.abuse?.registrationEnabled === false) {
+        console.warn("[community-security] registration rejected while paused");
         return response.status(503).type("html").send(renderRegisterPageWithErrors([{field: "first-name", message: "Community registration is temporarily unavailable. Please contact Info@OpenDoorDesign.org for assistance."}], {}));
       }
       next();

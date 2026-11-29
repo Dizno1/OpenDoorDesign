@@ -13,6 +13,10 @@ function protectProvider(provider, db, config) {
     return true;
   });
   return { async send(message) {
+    if (config.abuse?.subjectFilterEnabled !== false && require("../lib/subjectPolicy").blockedSubject(message.subject)) {
+      console.warn("[community-security] outbound subject rejected");
+      return {sent:false, provider:'subject_blocked'};
+    }
     if (config.abuse?.emailEnabled === false) return {sent:false, provider:'paused'};
     if (typeof message.to !== 'string' || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(message.to)) throw new Error('Expected one email recipient.');
     let address = message.to.trim().toLowerCase();

@@ -84,7 +84,24 @@ function createAdminRouter(config, store, emailProvider) {
   initializeReview(store.db);
   router.get("/members", (req,res) => {
     const offset = /^\d+$/.test(String(req.query.offset||"0")) ? Math.min(1000000,Number(req.query.offset||0)) : 0;
-    res.set("Cache-Control","no-store").type("html").send(listPage(store.db,offset));
+    res.set("Cache-Control","no-store").type("html").send(listPage(store.db,offset,config.admin.password));
+  });
+  router.post("/members/quarantine", async (req,res) => {
+    if(req.body.confirm !== "yes" || !validToken(config.admin.password,"quarantine",req.body.token)) return res.status(403).type("text").send("Confirmation required.");
+    try {
+      const path=require("path"), fs=require("fs"), crypto=require("crypto");
+      if (!config.databasePath) throw new Error("Persistent database path required.");
+      const dir=path.join(path.dirname(config.databasePath),"admin-backups");
+      fs.mkdirSync(dir,{recursive:true,mode:0o700});
+      const backup=path.join(dir,"before-quarantine-"+crypto.randomUUID()+".db");
+      await store.db.backup(backup);
+      fs.chmodSync(backup,0o600);
+      const count=store.db.prepare("UPDATE community_members SET status='blocked', updated_at=? WHERE status='pending' AND lower(trim(first_name))='test' AND lower(trim(last_name))='user'").run(new Date().toISOString()).changes;
+      res.set("Cache-Control","no-store").type("html").send(require("./memberReview").page("Quarantine complete",`<p role="status">${count} registrations blocked. Database backup created.</p><p><a href="/community/admin/members">Return to member review</a></p>`));
+    } catch(error) {
+      console.error("[community-quarantine]",error);
+      res.status(500).type("text").send("Quarantine could not be completed. Contact the administrator.");
+    }
   });
   router.get("/members/:id", (req,res) => {
     const member=getMember(store.db,req.params.id);

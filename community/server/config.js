@@ -51,6 +51,7 @@ function readConfig(env = process.env) {
     },
 
     abuse: {
+      subjectFilterEnabled: env.COMMUNITY_SUBJECT_FILTER_ENABLED !== "false",
       registrationEnabled: env.COMMUNITY_REGISTRATION_ENABLED !== "false" && (!isProduction || env.COMMUNITY_REGISTRATION_ENABLED === "true"),
       emailEnabled: env.COMMUNITY_EMAIL_ENABLED !== "false",
       signInEnabled: env.COMMUNITY_SIGN_IN_ENABLED !== "false"

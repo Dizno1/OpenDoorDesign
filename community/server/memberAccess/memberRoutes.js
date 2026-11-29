@@ -386,6 +386,10 @@ function createMemberRouter(config, registrationStore, emailProvider) {
     if (!session) return;
     const subject = String(request.body.subject || "").trim();
     const body = String(request.body.body || "").trim();
+    if (config.abuse?.subjectFilterEnabled !== false && require("../lib/subjectPolicy").blockedSubject(subject)) {
+      console.warn("[community-security] bulletin subject rejected");
+      return response.status(400).type("html").send(renderBulletinBoard(memberStore.listBulletinPosts(), { message: "Post was not added. Please remove the word test from the subject. Use Verification for diagnostic messages." }));
+    }
     if (!subject || !body || subject.length > 160 || body.length > 5000) {
       response.status(400).type("html").send(renderBulletinBoard(memberStore.listBulletinPosts(), { message: "Post was not added. A subject and message are required and must be within the character limits." }));
       return;

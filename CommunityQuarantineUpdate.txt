@@ -1,0 +1,8 @@
+Community quarantine update - November 29, 2026
+
+Keep COMMUNITY_REGISTRATION_ENABLED=false. Deploy this update before using the admin quarantine action.
+Member review: confirm blocking pending registrations named Test User, then activate Back up database and block. This preserves records and creates a SQLite backup on persistent storage before updating status. No automatic deletion.
+Blocked records are excluded from future digests and awaiting-review counts. The digest still processes 20 unreported records per run.
+The standalone word test is rejected case-insensitively in bulletin subjects and production Resend outbound subjects. Use Verification for diagnostic subjects. COMMUNITY_SUBJECT_FILTER_ENABLED=false disables the subject filter if needed. External inbox mail is not filtered by this application.
+New submissions with the exact first and last names Test User are rejected if registration is later enabled. This is not a substitute for ownership verification.
+23 selected Node tests passed before final configuration refinements; JavaScript syntax checks passed. Database-backed quarantine, live delivery, and screen-reader behavior have not been tested. Email verification and broader administrative controls remain outstanding. No production data has been modified by preparing this archive.
